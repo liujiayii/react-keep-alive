@@ -17,6 +17,8 @@ export type KeepAliveProps = {
   exclude?: Rule[];
   /** 最大缓存数量，超出后采用 LRU 淘汰策略 */
   max?: number;
+  /** 是否开启诊断日志，仅在开发环境（import.meta.env.DEV）下生效，默认关闭 */
+  debug?: boolean;
   /** children 通常为 <Outlet key={pathname} /> */
   children: ReactNode;
 };
@@ -42,7 +44,12 @@ function matchRules(key: string, rules?: Rule[]): boolean {
  * - 非激活项通过 <Activity active={false}> 保持挂载与状态
  */
 export default function KeepAlive(props: KeepAliveProps): ReactElement {
-  const { activeKey, include, exclude, max = Infinity, children } = props;
+  const { activeKey, include, exclude, max = Infinity, debug = false, children } = props;
+
+  // 统一的日志开关：仅在显式开启 debug 且处于开发环境时才输出诊断日志
+  // __DEV__ 表达式需逐字保留（含 SSR 守卫与 as any 转型），库无 vite-env.d.ts 且用 tsdown 构建
+  const __DEV__ = typeof import.meta !== "undefined" && (import.meta as any).env?.DEV;
+  const loggable = debug && __DEV__;
 
   // 缓存池：key -> ReactNode（允许为 null）
   const cacheRef = useRef<Map<string, ReactNode>>(new Map());
@@ -77,8 +84,7 @@ export default function KeepAlive(props: KeepAliveProps): ReactElement {
     const order = orderRef.current;
     const scopes = scopesRef.current;
 
-    const __DEV__ = typeof import.meta !== "undefined" && (import.meta as any).env?.DEV;
-    if (__DEV__) {
+    if (loggable) {
       console.log("[KeepAlive] write cache", { activeKey, allowCache, beforeKeys: Array.from(cache.keys()) });
     }
 
@@ -108,7 +114,7 @@ export default function KeepAlive(props: KeepAliveProps): ReactElement {
       cache.delete(victim);
       scopes.delete(victim);
     }
-    if (__DEV__) {
+    if (loggable) {
       console.log("[KeepAlive] cache state", { keys: Array.from(cache.keys()), order: [...order] });
     }
   }, [activeKey, children, allowCache, max]);
@@ -120,21 +126,20 @@ export default function KeepAlive(props: KeepAliveProps): ReactElement {
     const list: ReactElement[] = [];
     const cache = cacheRef.current;
     const order = orderRef.current;
-    const __DEV__ = typeof import.meta !== "undefined" && (import.meta as any).env?.DEV;
 
     // 首次进入且允许缓存：在渲染前就预填充当前活跃项到缓存，避免先渲染“临时 children”再替换为缓存元素导致的卸载/重装
     if (allowCache && !cache.has(activeKey)) {
       cache.set(activeKey, children);
       order.push(activeKey);
       scopesRef.current.set(activeKey, [...parentScope, activeKey]);
-      if (__DEV__) {
+      if (loggable) {
         console.log("[KeepAlive] prefill cache", { activeKey, allowCache, keys: Array.from(cache.keys()) });
       }
     }
 
     const entries = Array.from(cache.entries());
 
-    if (__DEV__) {
+    if (loggable) {
       console.log("[KeepAlive] render", { activeKey, allowCache, cacheKeys: entries.map(([k]) => k) });
     }
 
