@@ -118,39 +118,7 @@ export default function Panel() {
 - 顶部控制条：切换缓存模式（仅 /demo / 全部 / 禁用）与 LRU 容量
 - 页面示例：`/demo/a/b/c/d`（计数器+输入框维持）、`/demo/long`（滚动位置维持）、`/nocache`（对照）
 
-启动：
-
-```bash
-pnpm -C playground dev
-```
-
-构建：
-
-```bash
-pnpm -C playground build
-```
-
-## 开发&规范
-
-本仓库在根目录配置了 `husky` + `lint-staged`：
-
-- `pre-commit`：对变更的 `*.{ts,tsx,js,jsx}` 执行 `eslint --fix`
-- `pre-push`：递归构建所有 workspace 包，提前发现类型/构建错误
-
-启用 Git hooks：
-
-```bash
-git init
-pnpm install
-pnpm run prepare
-```
-
-常用脚本：
-
-- `pnpm -C playground dev` 启动演示
-- `pnpm -C playground build` 构建演示
-- `pnpm build` 构建库（仅 TypeScript 编译）
-- `pnpm lint` 在根目录执行 ESLint
+> 开发、构建、lint、git 钩子等开发命令与规范已收录在 `CLAUDE.md` 中，本处不再重复。
 
 ## 说明
 
